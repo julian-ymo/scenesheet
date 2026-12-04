@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SceneSheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working production office — exact, calm, quick.
+   IDEA: the 1st AD's clapperboard and stripboard; every sheet is printed paper on a slate desk.
+   PICTURE: colour-coded production strips (INT/EXT, DAY/NIGHT) and paper sheets.
+   COLOUR and TYPE: slate charcoal + paper white + clapper yellow; Archivo wide + Noto Sans Myanmar.
+   LAYOUT: slate header with clapper stripe, tab row, one sheet at a time. */
+:root{color-scheme:light dark;--bg:light-dark(#e9e9e6,#101114);--ink:light-dark(#141414,#ececea);--mut:light-dark(#5d5d5a,#a3a3a0);--sheet:light-dark(#fff,#1b1c20);--line:light-dark(#d4d4cf,#303238);--slate:#17181b;--y:#ffd21f;--red:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Archivo","Noto Sans Myanmar",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:112%;line-height:1.15;text-wrap:balance;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--sheet);cursor:pointer;font-weight:600}
+.btn.y{background:var(--y);color:#111;border-color:#d9b000}.btn.k{background:var(--slate);color:#fff;border-color:#000}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--slate);color:#fff}
+.top{position:relative}.clap{height:10px;background:repeating-linear-gradient(-55deg,#fff 0 22px,#17181b 22px 44px)}
+.hd{display:flex;gap:12px 24px;align-items:center;justify-content:space-between;padding:14px max(5vw,16px) 10px}
+.hd h1{font-size:clamp(26px,4.4vw,40px);font-weight:800;letter-spacing:-.01em}
+.hd h1 span{color:var(--y)}
+.hd p{margin:2px 0 0;color:#c9c9c5;font-size:14px}
+@media(max-width:600px){.hd p{display:none}}
+.menu{position:relative;flex:none}
+.menu>.btn{background:#26282d;color:#fff;border-color:#3a3d44}
+.menu-p{position:absolute;right:0;top:calc(100% + 6px);background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:230px;box-shadow:0 18px 40px -12px #0008;z-index:40;display:none}
+.menu-p.on{display:grid}
+.menu-p .btn{border:0;background:none;text-align:left;justify-content:flex-start;display:flex;align-items:center;width:100%}
+.menu-p .btn:hover{background:color-mix(in srgb,var(--line) 50%,transparent)}
+nav{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px);background:var(--slate);position:sticky;top:0;z-index:30;scrollbar-width:none}
+nav a{flex:none;color:#bdbdb8;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;font-size:15px}
+nav a.on{background:var(--bg);color:var(--ink)}
+nav a:focus-visible{outline:3px solid var(--y)}
+</style>
+<header class="top" id="top"><div class="clap"></div>
+<div class="hd"><div><h1>Scene<span>Sheet</span></h1><p>Script ထည့်ရုံနဲ့ Breakdown, AD schedule, Call sheet, Storyboard, Moodboard အကုန်</p></div>
+<div class="menu"><button class="btn" id="bMenu" aria-haspopup="true" aria-expanded="false">Project ▾</button><div class="menu-p" id="menuP"><button class="btn" id="bNew">Project အသစ်</button><button class="btn" id="bSave">Project သိမ်း (.json)</button><label class="btn">Project ဖွင့် (.json)<input type="file" id="fOpen" accept=".json" hidden></label><button class="btn" id="bPass">AI passcode</button></div></div></div>
+</header>
+<nav id="nav"><a href="#script">1 · Script</a><a href="#breakdown">2 · Breakdown</a><a href="#schedule">3 · AD / Schedule</a><a href="#callsheet">4 · Call Sheet</a><a href="#storyboard">5 · Storyboard</a><a href="#moodboard">6 · Moodboard</a></nav>
+
+<style>
+main{padding:clamp(18px,3vw,36px) max(5vw,16px) 64px;max-width:1340px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.bar h2{font-size:clamp(24px,3vw,32px)}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,2.4vw,28px);box-shadow:0 1px 0 var(--line),0 12px 30px -18px #0005}
+.note{font-size:13px;color:var(--mut)}
+.sample{display:inline-block;font-size:13px;background:var(--y);color:#111;padding:2px 10px;border-radius:99px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--slate);color:#fff;padding:12px 18px;border-radius:10px;font-size:15px;z-index:50;max-width:92vw;display:none}
+input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;width:100%}
+label.f{display:block;font-size:13px;color:var(--mut);font-weight:600}
+label.f>*{margin-top:4px;color:var(--ink)}
+</style>
+<main>
+
+<style>
+.sgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+#scriptTx{min-height:56vh;font:15px/1.7 "Courier New","Noto Sans Myanmar",monospace;resize:vertical}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:30px;font-stretch:115%;line-height:1.1}
+.stat span{font-size:13px;color:var(--mut)}
+.prog{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin:10px 0 4px}.prog i{display:block;height:100%;width:0;background:var(--y);transition:width .3s}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.legend span{font-size:13px;padding:2px 10px;border-radius:6px;border:1px solid #0002;color:#111}
+</style>
+<section class="view" id="v-script">
+<div class="bar"><h2>Script</h2><div class="tools"><label class="btn" style="display:inline-flex;align-items:center">.txt / .fountain ဖိုင်ထည့်<input type="file" id="fScript" accept=".txt,.fountain,.md,.text" hidden></label></div></div>
+<div class="sgrid">
+<div class="sheet"><label class="f">ဇာတ်ညွှန်း (မြန်မာ / English) — paste လုပ်ပါ<textarea id="scriptTx" spellcheck="false"></textarea></label><p class="note" id="sampleNote"></p></div>
+<div>
+<div class="sheet">
+<label class="f">Project နာမည်<input type="text" id="pTitle"></label>
+<div class="stats" id="stats"></div>
+<button class="btn y" id="bAnalyze" style="width:100%">AI နဲ့ ခွဲခြမ်းစိတ်ဖြာမယ် ▸</button>
+<div id="aiBox" hidden><div class="prog"><i id="progI"></i></div><div class="note" id="progT"></div><button class="btn" id="bCancel" style="margin-top:8px">ရပ်မယ်</button></div>
+<button class="btn" id="bQuick" style="width:100%;margin-top:8px">AI မပါဘဲ Scene heading နဲ့ ခွဲမယ်</button>
+<p class="note" id="aiNote">AI က scene, ဇာတ်ဆောင်, props, ဝတ်စုံ, location အကုန် ရှာထုတ်ပြီး schedule ပါ အလိုအလျောက် ချပေးမယ်။ Script ရှည်ရင် အပိုင်းလိုက် ခွဲလုပ်ပါတယ်။</p>
+<div class="legend"><span style="background:#fff">INT · နေ့</span><span style="background:#ffd21f">EXT · နေ့</span><span style="background:#9ec5ff">INT · ည</span><span style="background:#8fd6a6">EXT · ည</span></div>
+</div></div></div>
+</section>
+
+<style>
+.scn{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:16px;background:var(--sheet)}
+.scn-h{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px;color:#111}
+.scn-h b{font-size:20px;font-stretch:118%}
+.scn-h .pl{font-weight:700;flex:1 1 200px}
+.scn-h .pg{white-space:nowrap;font-weight:600}
+.scn-h .btn{min-height:36px;padding:4px 12px;font-size:14px;background:#fff8;color:#111;border-color:#0002}
+.s-id{background:#fff;border-bottom:1px solid #ddd}.s-ed{background:#ffd21f}.s-in{background:#9ec5ff}.s-en{background:#8fd6a6}
+.scn-b{padding:12px 14px}
+.scn-b p{margin:0 0 10px}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.cat{border-left:4px solid var(--c);padding:2px 0 2px 10px}
+.cat h4{margin:0;font-size:13px;color:var(--mut)}
+.cat div{font-size:15px}
+.filt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.filt input{max-width:320px}
+</style>
+<section class="view" id="v-breakdown">
+<div class="bar"><h2>Breakdown sheet</h2><div class="tools"><button class="btn" id="bAddScene">+ Scene</button><button class="btn" data-x="breakdown-csv">CSV</button><button class="btn k" data-x="breakdown">Print / PDF</button></div></div>
+<div class="filt"><input type="text" id="q" placeholder="ရှာရန် — ဇာတ်ဆောင်, props, location…"></div>
+<div id="bdOut"></div>
+</section>
+
+<style>
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.day{margin-bottom:22px}
+.dayh{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;background:var(--slate);color:#fff;padding:10px 14px;border-radius:10px 10px 0 0}
+.dayh b{font-size:20px;font-stretch:118%;color:var(--y)}
+.strip{display:grid;grid-template-columns:52px 86px minmax(0,1.2fr) minmax(0,2fr) minmax(0,1fr) 62px 150px;gap:10px;align-items:center;padding:8px 12px;border:1px solid #0002;border-top:0;color:#111;font-size:15px}
+.strip .n{font-weight:800;font-stretch:118%;font-size:18px}
+.strip .pg{text-align:right;white-space:nowrap}
+.strip .ctl{display:flex;gap:4px}
+.strip select{padding:4px;min-height:36px;font-size:14px;background:#fff;color:#111}
+.strip .ctl button{min-width:36px;min-height:36px;border:1px solid #0003;border-radius:6px;background:#fff9;color:#111;cursor:pointer}
+.ad{background:var(--sheet);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:12px 14px}
+.ad table{width:100%;border-collapse:collapse;font-size:14px}
+.ad td,.ad th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.ad th{font-size:13px;color:var(--mut)}
+@media(max-width:760px){.strip{grid-template-columns:44px minmax(0,1fr) 60px;}.strip .sy,.strip .cs{grid-column:1/-1}.strip .ctl{grid-column:1/-1}}
+</style>
+<section class="view" id="v-schedule">
+<div class="bar"><h2>AD sheet · Stripboard</h2><div class="tools"><button class="btn y" id="bAuto">Schedule အလိုအလျောက်ချ</button><button class="btn" data-x="schedule-csv">CSV</button><button class="btn k" data-x="schedule">Print / PDF</button></div></div>
+<div class="cfg">
+<label class="f">ရိုက်ကူးမည့် ပထမနေ့<input type="date" data-p='["cfg","start"]' id="cStart"></label>
+<label class="f">တစ်နေ့ စာမျက်နှာ<input type="number" min="1" max="15" step="0.5" data-p='["cfg","perDay"]' id="cPer"></label>
+<label class="f">၁ မျက်နှာ ရိုက်ချိန် (မိနစ်)<input type="number" min="10" max="240" data-p='["cfg","minPage"]' id="cMin"></label>
+<label class="f">Crew call<input type="time" data-p='["prod","crewCall"]' id="cCall"></label>
+</div>
+<div id="schOut"></div>
+</section>
+
+<style>
+.cs-sheet{max-width:1000px;margin:0 auto}
+.cs-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;border-bottom:3px solid var(--ink);padding-bottom:14px}
+.cs-call{text-align:center;border:3px solid var(--ink);border-radius:10px;padding:8px 20px}
+.cs-call small{display:block;font-size:13px;font-weight:700}
+.cs-call b{font-size:clamp(34px,6vw,52px);font-stretch:118%;line-height:1}
+.cs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 16px;margin:14px 0}
+.cs-sheet h3{font-size:17px;margin:20px 0 8px;padding:4px 10px;background:var(--slate);color:#fff;border-radius:6px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.tbl th{font-size:13px;background:color-mix(in srgb,var(--line) 45%,transparent)}
+.tbl input{padding:4px 6px;font-size:15px;border-radius:6px}
+.tbl td.t{white-space:nowrap}
+@media(max-width:600px){.cs-top{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<section class="view" id="v-callsheet">
+<div class="bar"><h2>Call sheet</h2><div class="tools"><select id="csDay" style="width:auto;min-height:44px"></select><button class="btn k" data-x="callsheet">Print / PDF</button></div></div>
+<div class="sheet cs-sheet" id="csOut"></div>
+</section>
+
+<style>
+.sb-sc{margin-bottom:26px}
+.sb-h{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sb-h h3{font-size:19px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.shot{background:var(--sheet);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.shot .fr{aspect-ratio:16/9;background:#f4f4f2;border-bottom:1px solid var(--line);position:relative}
+.shot .fr img{width:100%;height:100%;object-fit:cover;display:block}
+.shot .fr em{position:absolute;left:8px;top:6px;background:#111;color:#fff;font-style:normal;font-weight:800;font-size:13px;padding:1px 8px;border-radius:5px}
+.shot .meta{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px 0}
+.shot .meta span{font-size:12px;border:1px solid var(--line);border-radius:5px;padding:0 6px;white-space:nowrap}
+.shot textarea{border:0;border-radius:0;min-height:74px;font-size:15px;resize:vertical;padding:8px 10px}
+.shot .sa{display:flex;gap:6px;padding:0 10px 10px;flex-wrap:wrap}
+.shot .sa .btn{min-height:34px;padding:2px 10px;font-size:13px}
+</style>
+<section class="view" id="v-storyboard">
+<div class="bar"><h2>Storyboard · Shot list</h2><div class="tools"><button class="btn y" id="bAllShots">Scene အားလုံး AI shot list</button><button class="btn k" data-x="storyboard">Print / PDF</button></div></div>
+<div id="sbOut"></div>
+</section>
+
+<style>
+.pal{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));border-radius:12px;overflow:hidden;min-height:170px;margin-bottom:18px}
+.pal div{padding:10px;display:flex;flex-direction:column;justify-content:flex-end;font-size:13px;font-weight:600}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.mgrid h4{margin:0 0 6px;font-size:14px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{border:1px solid var(--line);border-radius:99px;padding:2px 12px;font-size:14px}
+.imgs{columns:3 220px;column-gap:12px;margin-top:18px}
+.imgs figure{margin:0 0 12px;break-inside:avoid;position:relative}
+.imgs img{width:100%;display:block;border-radius:8px}
+.imgs button{position:absolute;right:6px;top:6px;min-width:36px;min-height:36px;border-radius:8px;border:0;background:#000a;color:#fff;cursor:pointer}
+</style>
+<section class="view" id="v-moodboard">
+<div class="bar"><h2>Moodboard</h2><div class="tools"><button class="btn y" id="bMood">AI moodboard ထုတ်မယ်</button><label class="btn" style="display:inline-flex;align-items:center">+ ဓာတ်ပုံထည့်<input type="file" id="fMood" accept="image/*" multiple hidden></label><button class="btn k" data-x="moodboard">Print / PDF</button></div></div>
+<div class="sheet" id="mdOut"></div>
+</section>
+
+<style>
+dialog{border:0;border-radius:14px;padding:0;width:min(720px,94vw);background:var(--sheet);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.dlg{padding:20px;display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.dlg .w{grid-column:1/-1}
+@media(max-width:560px){.dlg{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+#drw{width:min(1100px,97vw)}
+.dw{padding:14px;display:grid;gap:10px}
+.dw-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.dw canvas{width:100%;aspect-ratio:16/9;background:#f4f4f2;border:1px solid var(--line);border-radius:8px;touch-action:none;cursor:crosshair;display:block}
+.dw .tools .btn{min-height:40px;padding:4px 12px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px}
+.dw label.ck{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+</style>
+<dialog id="drw"><div class="dw"><div class="dw-h"><h3 id="dTitle" style="font-size:18px"></h3><span class="tools"><button class="btn" type="button" id="dClose">ပိတ်</button><button class="btn y" type="button" id="dSave">Frame သိမ်း</button></span></div>
+<canvas id="cv" width="1280" height="720"></canvas>
+<div class="tools"><button class="btn y" type="button" data-c="#111" data-w="5"><i class="sw" style="background:#111"></i>ခဲတံ</button><button class="btn" type="button" data-c="#111" data-w="14"><i class="sw" style="background:#111"></i>Marker</button><button class="btn" type="button" data-c="#e5484d" data-w="6"><i class="sw" style="background:#e5484d"></i>Camera move</button><button class="btn" type="button" data-c="#0090ff" data-w="6"><i class="sw" style="background:#0090ff"></i>Actor move</button><button class="btn" type="button" data-c="#9a9a94" data-w="22"><i class="sw" style="background:#9a9a94"></i>Shade</button><button class="btn" type="button" data-c="erase" data-w="30">Eraser</button><button class="btn" type="button" id="dUndo">↶ Undo</button><button class="btn" type="button" id="dClear">ရှင်း</button>
+<label class="ck"><input type="checkbox" id="dKeep" checked> မူလ frame ပေါ်မှာဆွဲ</label><label class="ck"><input type="checkbox" id="dGrid"> Rule-of-thirds grid</label></div></div></dialog>
+<dialog id="dlg"><form class="dlg" id="dlgF"></form></dialog>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const CATS=[['cast','ဇာတ်ဆောင် · Cast','#e5484d'],['extras','Extras / နောက်ခံလူ','#30a46c'],['props','Props / ပစ္စည်း','#8e4ec6'],['wardrobe','Wardrobe / ဝတ်စုံ','#0090ff'],['makeup','Makeup & Hair','#e93d82'],['vehicles','Vehicles / ယာဉ်','#f76b15'],['sfx','Special FX','#d6409f'],['vfx','VFX','#12a594'],['sound','Sound / အသံ','#978365'],['animals','Animals / တိရစ္ဆာန်','#ad7f58'],['equipment','Special equipment','#5b5bd6']];
+const LS='scenesheet.v1';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const arr=v=>Array.isArray(v)?v.map(x=>String(x).trim()).filter(Boolean):(v?String(v).split(/[,،၊]/).map(x=>x.trim()).filter(Boolean):[]);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const fmtE=e=>{e=Math.max(0,Math.round(e||0));const p=Math.floor(e/8),r=e%8;return (p?p+(r?' ':''):'')+(r?r+'/8':'')||'0'};
+const toast=(m,ms=3200)=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',ms)};
+const isNight=s=>/NIGHT|DUSK|ည|ညနေ/i.test(s.tod||'');
+const isExt=s=>/EXT|အပြင်/i.test(s.ie||'')&&!/INT|အတွင်း/i.test(s.ie||'');
+const sCls=s=>'s-'+(isExt(s)?'e':'i')+(isNight(s)?'n':'d');
+
+function blank(){return{title:'',script:'',chars:[],scenes:[],cfg:{start:addDays(today(),7),perDay:5,minPage:60},prod:{company:'',director:'',producer:'',ad:'',dp:'',phone:'',crewCall:'06:30',shootCall:'07:30',address:'',hospital:'',weather:'',sun:'',notes:''},calls:{},adNotes:{},mood:null,moodImgs:[],sample:false}}
+function sampleProj(){
+const p=blank();p.sample=true;p.title='မိုးနှောင်း (Late Rain)';
+p.script=`1. INT. လက်ဖက်ရည်ဆိုင် — နေ့
+
+ဆူညံနေတဲ့ လက်ဖက်ရည်ဆိုင်။ မောင်မောင် (၂၈) ထောင့်စားပွဲမှာ ဓာတ်ပုံဟောင်းတစ်ပုံကို ကိုင်ထားတယ်။ သီတာ (၂၆) ထီးစိုကြီးနဲ့ ဝင်လာတယ်။
+
+သီတာ
+ကြာနေပြီလား။
+
+မောင်မောင်
+ဆယ်နှစ်လောက်တော့ ကြာပြီ။
+
+2. EXT. မြို့ပတ်ရထား ဘူတာ — ည
+
+မိုးသည်းနေတယ်။ မောင်မောင် ထီးမပါဘဲ ပလက်ဖောင်းမှာ ရထားကို စောင့်နေတယ်။
+
+3. INT. သီတာ့အိမ် ဧည့်ခန်း — ည
+
+သီတာ စာအိတ်ဟောင်းကို ဖွင့်တယ်။ အမေ (၅၅) တံခါးဝကနေ ကြည့်နေတယ်။
+
+အမေ
+အဲ့ဒီစာ မင်းဆီ ဘယ်တော့မှ မရောက်သင့်ဘူး။
+
+4. EXT. ကန်တော်ကြီး ကန်ဘောင် — မနက်စောစော
+
+မြူတွေကြားမှာ မောင်မောင်နဲ့ သီတာ ဘေးချင်းယှဉ် လမ်းလျှောက်နေကြတယ်။ ငှက်တွေ ပျံသွားတယ်။`;
+p.chars=[{name:'မောင်မောင်',actor:'',desc:'အသက် ၂၈၊ ဓာတ်ပုံဆရာ'},{name:'သီတာ',actor:'',desc:'အသက် ၂၆'},{name:'အမေ',actor:'',desc:'သီတာ့အမေ၊ အသက် ၅၅'}];
+const S=(n,ie,place,tod,syn,e,o)=>Object.assign({id:uid(),n:String(n),ie,place,tod,synopsis:syn,eighths:e,cast:[],extras:[],props:[],wardrobe:[],makeup:[],vehicles:[],sfx:[],vfx:[],sound:[],animals:[],equipment:[],notes:'',shots:[]},o);
+p.scenes=[
+S(1,'INT','လက်ဖက်ရည်ဆိုင်','DAY','မောင်မောင်နဲ့ သီတာ ဆယ်နှစ်ကြာပြီးမှ ပြန်ဆုံ',10,{cast:['မောင်မောင်','သီတာ'],extras:['ဖောက်သည် ၆ ယောက်','စားပွဲထိုး ၁'],props:['ဓာတ်ပုံဟောင်း','လက်ဖက်ရည်ခွက်','ထီးစို'],wardrobe:['သီတာ — မိုးစိုထားတဲ့ အင်္ကျီ'],sound:['ဆိုင်ထဲ ဆူညံသံ'],shots:[{id:uid(),size:'WS',angle:'Eye level',move:'Static',lens:'24mm',desc:'ဆိုင်တစ်ခုလုံး — မောင်မောင် ထောင့်မှာ'},{id:uid(),size:'CU',angle:'High',move:'Slow push',lens:'85mm',desc:'ဓာတ်ပုံဟောင်းကို ကိုင်ထားတဲ့ လက်'},{id:uid(),size:'MS',angle:'Eye level',move:'Static',lens:'50mm',desc:'သီတာ ဝင်လာ — ထီးကနေ ရေစက်ကျ'},{id:uid(),size:'OTS',angle:'Eye level',move:'Static',lens:'50mm',desc:'"ဆယ်နှစ်လောက်တော့ ကြာပြီ"'}]}),
+S(2,'EXT','မြို့ပတ်ရထား ဘူတာ','NIGHT','မိုးထဲမှာ မောင်မောင် တစ်ယောက်တည်း ရထားစောင့်',5,{cast:['မောင်မောင်'],extras:['ခရီးသည် ၄ ယောက်'],sfx:['မိုးစက်ပစ်စက် (rain tower)'],equipment:['Rain tower','Generator'],wardrobe:['မောင်မောင် — ရေစိုထားတဲ့ ရှပ်အင်္ကျီ'],shots:[{id:uid(),size:'WS',angle:'Low',move:'Static',lens:'24mm',desc:'ပလက်ဖောင်း၊ မိုးသည်း၊ မီးရောင်ဝါ'},{id:uid(),size:'MCU',angle:'Eye level',move:'Handheld',lens:'50mm',desc:'မောင်မောင် မျက်နှာပေါ် မိုးရေ'}]}),
+S(3,'INT','သီတာ့အိမ် ဧည့်ခန်း','NIGHT','သီတာ စာအိတ်ဟောင်းဖွင့်၊ အမေ လျှို့ဝှက်ချက် ပေါ်',8,{cast:['သီတာ','အမေ'],props:['စာအိတ်ဟောင်း','မီးအိမ်'],makeup:['အမေ — အသက်ကြီးဟန်'],shots:[{id:uid(),size:'INSERT',angle:'Top',move:'Static',lens:'100mm macro',desc:'စာအိတ်ပေါ်က လက်ရေး'},{id:uid(),size:'MS',angle:'Eye level',move:'Static',lens:'35mm',desc:'အမေ တံခါးဝမှာ ရပ်'}]}),
+S(4,'EXT','ကန်တော်ကြီး ကန်ဘောင်','DAWN','မြူထဲ နှစ်ယောက်အတူ လမ်းလျှောက်',7,{cast:['မောင်မောင်','သီတာ'],sfx:['မြူ (haze machine)'],animals:['ငှက်အုပ် (VFX ဖြစ်နိုင်)'],vfx:['ငှက်အုပ် ထပ်ဖြည့်'],equipment:['Haze machine','Gimbal'],shots:[{id:uid(),size:'WS',angle:'Eye level',move:'Tracking',lens:'35mm',desc:'မြူထဲ နှစ်ယောက် ဘေးချင်းယှဉ်'}]})];
+p.cfg.perDay=2;const pp=P;P=p;autoSchedule();P=pp;p.prod=Object.assign(p.prod,{company:'Rainline Films',director:'',producer:'',ad:'',address:'',hospital:'',weather:''});
+p.mood={tone:'မိုးရွာပြီးခါစ ရန်ကုန် — နွေးပြီး ဝမ်းနည်းတဲ့ အမှတ်ရခြင်း။ အရောင် နည်းနည်းမှိန်၊ အလင်း နူးညံ့။',palette:[{hex:'#2f3e46',name:'မိုးတိမ်ပြာ'},{hex:'#52796f',name:'ရေညှိစိမ်း'},{hex:'#d9a441',name:'ဘူတာမီးဝါ'},{hex:'#c9ada7',name:'အရေပြားနူး'},{hex:'#f2e9e4',name:'မြူဖြူ'}],lighting:'နေ့ပိုင်း — ပြတင်းပေါက်ကနေ ပျော့တဲ့ natural light။ ည — sodium ဝါ practical နဲ့ အပြာ fill။',camera:'Handheld အနည်းငယ်၊ 35–85mm၊ shallow focus၊ 2.39:1',refs:[{title:'In the Mood for Love',why:'အရောင်နဲ့ ကျဉ်းမြောင်းတဲ့ frame'},{title:'Drive My Car',why:'အငြိမ်ရိုက်ပြီး ခံစားချက် ဖိထား'}],textures:['ရေစိုလမ်း','မြူ','စက္ကူဟောင်း'],keywords:['nostalgia','rain','silence','reunion']};
+return p}
+
+let P;try{P=JSON.parse(localStorage.getItem(LS))}catch(e){}
+if(!P||!Array.isArray(P.scenes))P=sampleProj();
+P=Object.assign(blank(),P);P.cfg=Object.assign(blank().cfg,P.cfg);P.prod=Object.assign(blank().prod,P.prod);
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(P))}catch(e){toast('Browser storage ပြည့်နေပါပြီ — "Project သိမ်း" နဲ့ .json download လုပ်ထားပါ')}},400)};
+const setPath=(p,v)=>{let o=P;for(let i=0;i<p.length-1;i++){if(o[p[i]]==null||typeof o[p[i]]!=='object')o[p[i]]={};o=o[p[i]]}o[p[p.length-1]]=v;save()};
+const getPath=p=>p.reduce((o,k)=>o==null?o:o[k],P);
+const inp=(p,type='text',ph='')=>`<input type="${type}" data-p="${esc(JSON.stringify(p))}" value="${esc(getPath(p)??'')}" placeholder="${esc(ph)}">`;
+const sorted=()=>[...P.scenes].sort((a,b)=>(a.day||999)-(b.day||999)||(a.ord??0)-(b.ord??0));
+const nDays=()=>Math.max(0,...P.scenes.map(s=>s.day||0));
+const castNo=n=>{const i=P.chars.findIndex(c=>c.name===n);return i<0?'':i+1};
+function ensureChars(){for(const s of P.scenes)for(const n of s.cast)if(!P.chars.some(c=>c.name===n))P.chars.push({name:n,actor:'',desc:''})}
+
+/* ---------- AI ---------- */
+let sample=null,abort=null;
+const inArtifact=!!window.claude?.use;
+const serverAI=/^https?:$/.test(location.protocol)&&!inArtifact;
+(async()=>{await 0;if(inArtifact){try{sample=await window.claude.use('sample')}catch(e){sample=null}}
+if(!sample&&serverAI)sample=serverSample;
+if(!sample){for(const b of ['#bAnalyze','#bAllShots','#bMood'])$(b).disabled=true;$('#aiNote').textContent='AI ကို ဒီ view မှာ မသုံးနိုင်ပါ။ AI မပါဘဲ ခွဲတဲ့ ခလုတ်နဲ့ manual ပြင်တာတွေ သုံးလို့ရပါတယ်။';}
+else for(const b of ['#bAnalyze','#bAllShots','#bMood'])$(b).disabled=false;
+renderShotsBtns()})();
+const getPass=()=>{try{return localStorage.getItem('scenesheet.pass')||''}catch(e){return ''}};
+async function serverSample(prompt,o={}){
+const r=await fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json','x-passcode':getPass()},body:JSON.stringify({prompt,tier:o.modelTier||'default'}),signal:o.signal});
+if(!r.ok){let m='';try{m=(await r.json()).error}catch(e){}if(r.status===401){openPass();throw {code:'not_granted',message:'Passcode မှားနေ/မထည့်ရသေး'}}if(r.status===429)throw {code:'rate_limited',message:m};throw {message:m||('Server '+r.status)}}
+const rd=r.body.getReader(),dec=new TextDecoder();let text='';
+for(;;){const {done,value}=await rd.read();if(done)break;text+=dec.decode(value,{stream:true});o.onText&&o.onText({text,delta:''})}
+if(text.includes('\u0000ERR:'))throw {message:text.split('\u0000ERR:')[1]};
+return {text,truncated:false}}
+function openPass(){const f=$('#dlgF');f.innerHTML=`<h3 class="w">AI passcode</h3><p class="w note" style="margin:0">Site owner သတ်မှတ်ထားတဲ့ passcode ကို ထည့်ပါ။ ဒီ browser ထဲမှာပဲ မှတ်ထားမယ်။</p><label class="f w">Passcode<input type="text" name="pc" value="${esc(getPass())}" autocomplete="off"></label><div class="w tools" style="justify-content:flex-end"><button class="btn" value="cancel">မလုပ်တော့ဘူး</button><button class="btn y" value="ok">သိမ်းမယ်</button></div>`;
+f.onsubmit=ev=>{ev.preventDefault();if(ev.submitter?.value==='ok'){try{localStorage.setItem('scenesheet.pass',String(new FormData(f).get('pc')||'').trim())}catch(e){}toast('Passcode သိမ်းပြီးပါပြီ')}$('#dlg').close()};$('#dlg').showModal()}
+function parseJSON(t){t=String(t||'').replace(/```(json)?/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('JSON မရပါ');return JSON.parse(t.slice(a,b+1))}
+async function ask(prompt,onP,tier='default'){
+abort=new AbortController();
+const r=await sample(prompt,{modelTier:tier,signal:abort.signal,cache:false,onText:x=>onP&&onP(x.text.length)});
+return parseJSON(r.text)}
+const aiErr=e=>{if(e?.name==='AbortError'||e?.code==='aborted'){toast('ရပ်လိုက်ပါပြီ');return}
+toast(e?.code==='rate_limited'?'AI ခဏ နားပါ — နောက်မှ ပြန်ကြိုးစားပါ':e?.code==='not_granted'?'AI ခွင့်ပြုချက် မရပါ':'AI အမှား — '+(e?.message||e))};
+const LANG='Write every value in the SAME language as the script (Myanmar stays in Myanmar script, English stays English). Keep character names exactly as written in the script.';
+function chunks(t,max=12000){const out=[];let cur='';for(const para of t.split(/\n(?=\s*\n)/)){if(cur.length+para.length>max&&cur){out.push(cur);cur=''}cur+=para+'\n'}if(cur.trim())out.push(cur);return out}
+
+$('#bAnalyze').onclick=async()=>{
+const txt=$('#scriptTx').value.trim();if(txt.length<40){toast('Script အရင်ထည့်ပါ');return}
+const parts=chunks(txt);const box=$('#aiBox');box.hidden=false;$('#bAnalyze').disabled=true;
+const scenes=[],chars=[];let title='';
+try{for(let i=0;i<parts.length;i++){
+const start=scenes.length+1;
+const prompt=`You are an experienced 1st Assistant Director doing a professional script breakdown. ${LANG}
+Script part ${i+1} of ${parts.length}. Number scenes starting at ${start} unless the script gives its own scene numbers (then keep them).
+Myanmar scripts may write INT/EXT as အတွင်း/အပြင် and time as နေ့/ည/မနက်/ညနေ — normalise ie to INT, EXT or INT/EXT and tod to DAY, NIGHT, DAWN or DUSK.
+Estimate eighths = length of the scene in 1/8ths of a standard screenplay page (1 page ≈ 1 minute, ≈ 55 lines). Integer ≥ 1.
+List only elements present or clearly needed. Return ONLY JSON, no prose:
+{"title":"film title if visible else empty","characters":[{"name":"","desc":"short description (age, role)"}],
+"scenes":[{"n":"1","ie":"INT","place":"location name","tod":"DAY","synopsis":"one line","eighths":8,
+"cast":["speaking/named characters"],"extras":[],"props":[],"wardrobe":[],"makeup":[],"vehicles":[],"sfx":[],"vfx":[],"sound":[],"animals":[],"equipment":[],"notes":"safety or production notes"}]}
+
+SCRIPT:
+${parts[i]}`;
+$('#progT').textContent=`အပိုင်း ${i+1}/${parts.length} ဖတ်နေတယ်…`;
+const r=await ask(prompt,n=>{$('#progI').style.width=Math.min(99,((i+Math.min(.95,n/6000))/parts.length)*100)+'%';$('#progT').textContent=`အပိုင်း ${i+1}/${parts.length} · ${n} စာလုံး ရပြီ`},'complex');
+if(r.title&&!title)title=r.title;
+for(const c of r.characters||[])if(c?.name&&!chars.some(x=>x.name===c.name))chars.push({name:String(c.name),actor:'',desc:String(c.desc||'')});
+for(const s of r.scenes||[])scenes.push(normScene(s,scenes.length+1))}
+const old=new Map(P.chars.map(c=>[c.name,c.actor]));
+P.scenes=scenes;P.chars=chars.map(c=>({...c,actor:old.get(c.name)||''}));P.script=txt;P.sample=false;
+if(title&&!P.title)P.title=title;ensureChars();autoSchedule();save();renderAll();$('#progI').style.width='100%';
+toast(`Scene ${scenes.length} ခု ခွဲပြီးပါပြီ`);location.hash='breakdown'}
+catch(e){aiErr(e)}finally{box.hidden=true;$('#bAnalyze').disabled=!sample;$('#progI').style.width='0'}};
+$('#bCancel').onclick=()=>abort&&abort.abort();
+function normScene(s,i){const o={id:uid(),n:String(s.n||i),ie:String(s.ie||'INT').toUpperCase(),place:String(s.place||''),tod:String(s.tod||'DAY').toUpperCase(),synopsis:String(s.synopsis||''),eighths:Math.max(1,parseInt(s.eighths)||8),notes:String(s.notes||''),shots:[]};for(const [k] of CATS)o[k]=arr(s[k]);return o}
+
+$('#bQuick').onclick=()=>{const txt=$('#scriptTx').value;if(!txt.trim()){toast('Script အရင်ထည့်ပါ');return}
+const lines=txt.split('\n');const H=/^\s*(\d+[.)]?\s*)?(INT\.?\/EXT|INT|EXT|I\/E|အတွင်း|အပြင်)[.\s]/i;const sc=[];let cur=null;
+for(const l of lines){if(H.test(l)){const m=l.trim();const ie=/EXT|အပြင်/i.test(m)?(/INT|အတွင်း/i.test(m)?'INT/EXT':'EXT'):'INT';
+const rest=m.replace(H,'').trim();const [pl,...t]=rest.split(/\s+[—–-]\s+/);const tod=t.join(' ')||'DAY';
+cur=normScene({ie,place:pl,tod:/NIGHT|ည/i.test(tod)?'NIGHT':/DAWN|မနက်စော/i.test(tod)?'DAWN':/DUSK|ညနေ/i.test(tod)?'DUSK':'DAY'},sc.length+1);cur._l=0;cur._c=new Set();sc.push(cur);continue}
+if(!cur)continue;cur._l++;const t=l.trim();if(t&&t.length<24&&!/[.။!?]$/.test(t)&&(t===t.toUpperCase()&&/[A-Z]/.test(t)||!/[a-z]/.test(t)&&lines[lines.indexOf(l)-1]?.trim()===''))cur._c.add(t.replace(/\(.*\)/,'').trim())}
+if(!sc.length){toast('INT. / EXT. / အတွင်း / အပြင် နဲ့စတဲ့ scene heading မတွေ့ပါ');return}
+for(const s of sc){s.eighths=Math.max(1,Math.round(s._l/7));s.cast=[...s._c].filter(x=>x.length>1).slice(0,8);delete s._l;delete s._c}
+P.scenes=sc;P.script=txt;P.sample=false;ensureChars();autoSchedule();save();renderAll();toast(`Scene ${sc.length} ခု — props စတာတွေ ကိုယ်တိုင်ဖြည့်ပါ`);location.hash='breakdown'};
+
+/* ---------- schedule ---------- */
+function autoSchedule(){const per=Math.max(1,P.cfg.perDay)*8;const ord={DAY:0,DAWN:1,DUSK:2,NIGHT:3};
+const g=[...P.scenes].sort((a,b)=>(a.place||'').localeCompare(b.place||'')||(ord[a.tod]??0)-(ord[b.tod]??0)||(parseFloat(a.n)||0)-(parseFloat(b.n)||0));
+let d=1,used=0;g.forEach((s,i)=>{const e=s.eighths||8;if(used&&used+e>per){d++;used=0}s.day=d;s.ord=i;used+=e})}
+
+/* ---------- render: script ---------- */
+function renderScript(){$('#scriptTx').value=P.script||'';$('#pTitle').value=P.title||'';
+$('#sampleNote').innerHTML=P.sample?'<span class="sample">နမူနာ project</span> — ကိုယ့် script ကို paste လုပ်ပြီး AI နဲ့ ခွဲကြည့်ပါ':'';
+const e=P.scenes.reduce((a,s)=>a+(s.eighths||0),0);const locs=new Set(P.scenes.map(s=>s.place));
+$('#stats').innerHTML=[[P.scenes.length,'Scenes'],[fmtE(e),'စာမျက်နှာ (pages)'],[P.chars.length,'ဇာတ်ကောင်'],[locs.size,'Locations'],[nDays(),'ရိုက်ကူးရက်'],[P.scenes.reduce((a,s)=>a+s.shots.length,0),'Shots']].map(([v,l])=>`<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}
+
+/* ---------- breakdown ---------- */
+function bdHTML(list,ed){return list.map(s=>`<article class="scn"><div class="scn-h ${sCls(s)}"><b>${esc(s.n)}</b><span>${esc(s.ie)} · ${esc(s.tod)}</span><span class="pl">${esc(s.place)}</span><span class="pg">${fmtE(s.eighths)} pg</span>${s.day?`<span>Day ${s.day}</span>`:''}${ed?`<button class="btn" type="button" data-ed="${s.id}">ပြင်</button>`:''}</div>
+<div class="scn-b"><p>${esc(s.synopsis)}</p><div class="cats">${CATS.filter(([k])=>s[k]?.length).map(([k,l,c])=>`<div class="cat" style="--c:${c}"><h4>${l}</h4><div>${s[k].map(x=>k==='cast'&&castNo(x)?`${castNo(x)}. ${esc(x)}`:esc(x)).join(', ')}</div></div>`).join('')}${s.notes?`<div class="cat" style="--c:#888"><h4>Notes</h4><div>${esc(s.notes)}</div></div>`:''}</div></div></article>`).join('')}
+function renderBreakdown(){const q=$('#q').value.trim().toLowerCase();
+const list=[...P.scenes].sort((a,b)=>(parseFloat(a.n)||0)-(parseFloat(b.n)||0)).filter(s=>!q||JSON.stringify(s).toLowerCase().includes(q));
+$('#bdOut').innerHTML=(P.sample?'<p><span class="sample">နမူနာ data</span></p>':'')+(list.length?bdHTML(list,true):'<div class="sheet"><p>Scene မရှိသေးပါ။ Script tab မှာ ခွဲပါ သို့မဟုတ် "+ Scene" နှိပ်ပါ။</p></div>')}
+$('#q').oninput=renderBreakdown;
+function openEdit(s){const f=$('#dlgF');const isNew=!s;s=s||normScene({},P.scenes.length+1);
+f.innerHTML=`<h3 class="w">Scene ${esc(s.n)} ပြင်ရန်</h3>
+<label class="f">Scene no.<input type="text" name="n" value="${esc(s.n)}"></label>
+<label class="f">Pages (1/8 ဖြင့်)<input type="number" name="eighths" min="1" value="${esc(s.eighths)}"></label>
+<label class="f">INT / EXT<select name="ie">${['INT','EXT','INT/EXT'].map(x=>`<option ${x===s.ie?'selected':''}>${x}</option>`).join('')}</select></label>
+<label class="f">အချိန်<select name="tod">${['DAY','NIGHT','DAWN','DUSK'].map(x=>`<option ${x===s.tod?'selected':''}>${x}</option>`).join('')}</select></label>
+<label class="f w">Location<input type="text" name="place" value="${esc(s.place)}"></label>
+<label class="f w">အကျဉ်း<input type="text" name="synopsis" value="${esc(s.synopsis)}"></label>
+${CATS.map(([k,l])=>`<label class="f">${l} <small>(ကော်မာ ခြား)</small><input type="text" name="${k}" value="${esc(s[k].join(', '))}"></label>`).join('')}
+<label class="f w">Notes<input type="text" name="notes" value="${esc(s.notes)}"></label>
+<div class="w tools" style="justify-content:space-between">${isNew?'<span></span>':'<button class="btn" type="button" id="dDel" style="color:var(--red)">ဖျက်မယ်</button>'}<span class="tools"><button class="btn" value="cancel" formmethod="dialog">မလုပ်တော့ဘူး</button><button class="btn y" value="ok">သိမ်းမယ်</button></span></div>`;
+f.onsubmit=ev=>{ev.preventDefault();if(ev.submitter?.value==='cancel'){$('#dlg').close();return}const d=new FormData(f);
+for(const k of ['n','place','synopsis','notes','ie','tod'])s[k]=String(d.get(k)||'');s.eighths=Math.max(1,parseInt(d.get('eighths'))||1);for(const [k] of CATS)s[k]=arr(d.get(k));
+if(isNew){s.day=nDays()||1;s.ord=P.scenes.length;P.scenes.push(s)}ensureChars();save();renderAll();$('#dlg').close()};
+const del=$('#dDel');if(del)del.onclick=()=>{if(del.dataset.sure){P.scenes=P.scenes.filter(x=>x!==s);save();renderAll();$('#dlg').close()}else{del.dataset.sure=1;del.textContent='သေချာလား? ထပ်နှိပ်ပါ'}};
+$('#dlg').showModal()}
+$('#bAddScene').onclick=()=>openEdit(null);
+
+/* ---------- schedule / AD ---------- */
+function dayScenes(d){return sorted().filter(s=>s.day===d)}
+function adTable(ss,ed){const per=P.cfg.minPage||60;let t=0;
+return `<table class="stack"><thead><tr><th>Scene</th><th>Location</th><th>Cast</th><th>လိုအပ်ချက်</th><th>ခန့်မှန်းချိန်</th></tr></thead><tbody>${ss.map(s=>{const m=Math.round((s.eighths/8)*per);t+=m;
+return `<tr><td>${esc(s.n)} · ${esc(s.ie)} ${esc(s.tod)}</td><td>${esc(s.place)}</td><td>${s.cast.map(c=>`${castNo(c)}`).join(', ')}</td><td>${esc([...s.props,...s.sfx,...s.equipment,...s.vehicles].join(', '))}</td><td class="t">${Math.floor(m/60)}h ${m%60}m</td></tr>`}).join('')}</tbody></table>`}
+function schHTML(ed){const N=nDays();if(!N)return '<div class="sheet"><p>Scene မရှိသေးပါ။</p></div>';let h='';
+const castKey=P.chars.length?`<p class="note">Cast ID: ${P.chars.map((c,i)=>`${i+1}. ${esc(c.name)}`).join(' · ')}</p>`:'';
+for(let d=1;d<=N;d++){const ss=dayScenes(d);const e=ss.reduce((a,s)=>a+s.eighths,0);const m=Math.round(e/8*(P.cfg.minPage||60));
+h+=`<section class="day"><div class="dayh"><b>Day ${d}</b><span>${esc(addDays(P.cfg.start||today(),d-1))}</span><span>${fmtE(e)} pages</span><span>≈ ${Math.floor(m/60)}h ${m%60}m</span><span>${esc([...new Set(ss.map(s=>s.place))].join(' · '))}</span></div>
+${ss.map(s=>`<div class="strip ${sCls(s)}"><span class="n">${esc(s.n)}</span><span>${esc(s.ie)}<br>${esc(s.tod)}</span><span><b>${esc(s.place)}</b></span><span class="sy">${esc(s.synopsis)}</span><span class="cs">Cast ${s.cast.map(castNo).join(', ')}</span><span class="pg">${fmtE(s.eighths)}</span>
+${ed?`<span class="ctl"><select data-day="${s.id}" aria-label="ရိုက်မည့်နေ့">${Array.from({length:N+1},(_,i)=>`<option value="${i+1}" ${i+1===d?'selected':''}>Day ${i+1}</option>`).join('')}</select><button type="button" data-mv="${s.id}" data-dir="-1" aria-label="အပေါ်">↑</button><button type="button" data-mv="${s.id}" data-dir="1" aria-label="အောက်">↓</button></span>`:'<span></span>'}</div>`).join('')}
+<div class="ad">${adTable(ss,ed)}<label class="f" style="margin-top:10px">AD notes${ed?`<textarea rows="2" data-p='${esc(JSON.stringify(['adNotes',String(d)]))}'>${esc(P.adNotes[d]||'')}</textarea>`:`<div>${esc(P.adNotes[d]||'—')}</div>`}</label></div></section>`}
+return castKey+h}
+function renderSchedule(){$('#cStart').value=P.cfg.start;$('#cPer').value=P.cfg.perDay;$('#cMin').value=P.cfg.minPage;$('#cCall').value=P.prod.crewCall;$('#schOut').innerHTML=(P.sample?'<p><span class="sample">နမူနာ data</span></p>':'')+schHTML(true)}
+$('#bAuto').onclick=()=>{autoSchedule();save();renderAll();toast('Location အလိုက် စုပြီး schedule ချပြီးပါပြီ')};
+$('#schOut').addEventListener('change',e=>{const id=e.target.dataset.day;if(!id)return;const s=P.scenes.find(x=>x.id===id);s.day=+e.target.value;s.ord=1e6;renorm();save();renderAll()});
+$('#schOut').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b)return;const s=P.scenes.find(x=>x.id===b.dataset.mv);const ss=dayScenes(s.day);const i=ss.indexOf(s),j=i+ +b.dataset.dir;if(j<0||j>=ss.length)return;[ss[i].ord,ss[j].ord]=[ss[j].ord,ss[i].ord];save();renderSchedule()});
+function renorm(){sorted().forEach((s,i)=>s.ord=i);const used=[...new Set(sorted().map(s=>s.day))];P.scenes.forEach(s=>s.day=used.indexOf(s.day)+1)}
+
+/* ---------- call sheet ---------- */
+function csHTML(d,ed){const ss=dayScenes(d);const N=nDays();if(!ss.length)return '<p>ဒီနေ့ scene မရှိပါ။</p>';
+const v=(p,ph,type)=>ed?inp(p,type,ph):`<span>${esc(getPath(p)||'—')}</span>`;
+const cast=[...new Set(ss.flatMap(s=>s.cast))].sort((a,b)=>castNo(a)-castNo(b));
+const req={};for(const s of ss)for(const [k,l] of CATS.slice(1))for(const x of s[k])(req[l]=req[l]||new Set).add(x);
+const next=dayScenes(d+1);
+return `<div class="cs-top"><div><h2 style="font-size:clamp(22px,3vw,30px)">${esc(P.title||'Untitled')}</h2><div>${v(['prod','company'],'Production company')}</div><div class="note">Day ${d} / ${N} · ${esc(addDays(P.cfg.start||today(),d-1))}</div></div>
+<div class="cs-call"><small>GENERAL CREW CALL</small><b>${esc(P.prod.crewCall||'—')}</b><small>Shooting call ${ed?inp(['prod','shootCall'],'time'):esc(P.prod.shootCall||'')}</small></div>
+<div><label class="f">Location address${v(['prod','address'],'လိပ်စာ')}</label><label class="f">Nearest hospital${v(['prod','hospital'],'အနီးဆုံး ဆေးရုံ')}</label></div></div>
+<div class="cs-grid"><label class="f">Director${v(['prod','director'],'နာမည်')}</label><label class="f">Producer${v(['prod','producer'],'နာမည်')}</label><label class="f">1st AD${v(['prod','ad'],'နာမည်')}</label><label class="f">DOP${v(['prod','dp'],'နာမည်')}</label><label class="f">Contact phone${v(['prod','phone'],'ဖုန်း')}</label><label class="f">Weather${v(['prod','weather'],'ရာသီဥတု')}</label><label class="f">Sunrise / Sunset${v(['prod','sun'],'06:20 / 17:35')}</label></div>
+<h3>Scenes</h3><table class="tbl stack"><thead><tr><th>Sc</th><th>Set / Location</th><th>D/N</th><th>Synopsis</th><th>Cast</th><th>Pages</th></tr></thead><tbody>${ss.map(s=>`<tr><td>${esc(s.n)}</td><td>${esc(s.ie)}. ${esc(s.place)}</td><td>${esc(s.tod)}</td><td>${esc(s.synopsis)}</td><td>${s.cast.map(castNo).join(', ')}</td><td class="t">${fmtE(s.eighths)}</td></tr>`).join('')}</tbody></table>
+<h3>Cast</h3><table class="tbl stack"><thead><tr><th>#</th><th>Character</th><th>Actor</th><th>Pick-up</th><th>Makeup</th><th>On set</th></tr></thead><tbody>${cast.map(n=>{const ci=P.chars.findIndex(c=>c.name===n);const k=['calls',String(d),n];
+return `<tr><td>${castNo(n)}</td><td>${esc(n)}</td><td>${ed?inp(['chars',ci,'actor'],'text','သရုပ်ဆောင်'):esc(P.chars[ci]?.actor||'')}</td><td class="t">${ed?inp([...k,'pick'],'time'):esc(getPath([...k,'pick'])||'')}</td><td class="t">${ed?inp([...k,'mu'],'time'):esc(getPath([...k,'mu'])||'')}</td><td class="t">${ed?inp([...k,'set'],'time'):esc(getPath([...k,'set'])||'')}</td></tr>`}).join('')}</tbody></table>
+${Object.keys(req).length?`<h3>Department requirements</h3><table class="tbl stack"><tbody>${Object.entries(req).map(([l,s])=>`<tr><th>${l}</th><td>${esc([...s].join(', '))}</td></tr>`).join('')}</tbody></table>`:''}
+<h3>Notes</h3>${ed?`<textarea rows="3" data-p='["prod","notes"]'>${esc(P.prod.notes||'')}</textarea>`:`<p>${esc(P.prod.notes||'—')}</p>`}
+${next.length?`<h3>Advance schedule · Day ${d+1}</h3><table class="tbl stack"><tbody>${next.map(s=>`<tr><td>${esc(s.n)}</td><td>${esc(s.ie)}. ${esc(s.place)} — ${esc(s.tod)}</td><td>Cast ${s.cast.map(castNo).join(', ')}</td><td class="t">${fmtE(s.eighths)}</td></tr>`).join('')}</tbody></table>`:''}`}
+function renderCall(){const N=nDays();const sel=$('#csDay');const cur=+sel.value||1;sel.innerHTML=Array.from({length:N},(_,i)=>`<option value="${i+1}">Day ${i+1} · ${esc(addDays(P.cfg.start||today(),i))}</option>`).join('');sel.value=Math.min(cur,N)||1;
+$('#csOut').innerHTML=N?(P.sample?'<p><span class="sample">နမူနာ data</span></p>':'')+csHTML(+sel.value,true):'<p>Schedule မရှိသေးပါ။</p>'}
+$('#csDay').onchange=renderCall;
+
+/* ---------- storyboard ---------- */
+const SIZES={WS:[.5,86,86],LS:[.5,86,86],MS:[1.45,52,94],MCU:[2.1,34,94],CU:[2.6,32,96],ECU:[5.5,16,58],OTS:[1.45,52,94],POV:[.8,86,90]};
+function frameSVG(size){size=String(size||'MS').toUpperCase().replace(/[^A-Z]/g,'');
+const fig=(k,ay,by,x=80,f='#d6d6d0')=>`<g transform="translate(${x},${by-ay*k}) scale(${k}) translate(-80,0)" fill="${f}" stroke="#333" stroke-width="${1.6/k}"><circle cx="80" cy="16" r="7"/><path d="M68 28Q80 24 92 28L96 54H90L88 86H82L80 60L78 86H72L70 54H64Z"/></g>`;
+let body;if(size==='INSERT'){body='<rect x="52" y="30" width="56" height="36" rx="3" fill="#e2ddd0" stroke="#333"/><path d="M58 40h40M58 48h32M58 56h36" stroke="#888"/>'}
+else{const [k,ay,by]=SIZES[size]||SIZES.MS;body=fig(k,ay,by,size==='OTS'?100:80);if(size==='OTS')body+=`<g transform="translate(-20,58) scale(1.9)"><circle cx="20" cy="10" r="9" fill="#555"/><path d="M0 40Q20 16 42 24L44 40Z" fill="#555"/></g>`;
+if(size==='POV')body+='<path d="M8 8h16M8 8v12M152 8h-16M152 8v12M8 82h16M8 82v-12M152 82h-16M152 82v-12" stroke="#e5484d" stroke-width="2" fill="none"/>'}
+return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#f4f4f2"/><path d="M0 62H160" stroke="#cfcfc8"/><path d="M53 0V90M107 0V90M0 30H160M0 60H160" stroke="#0000000d"/>${body}</svg>`)}
+function safeSvg(s){if(typeof s!=='string'||!/^\s*<svg[\s>]/i.test(s))return '';s=s.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi,'').replace(/\s(xlink:)?href\s*=\s*("[^"]*"|'[^']*')/gi,'');if(!/xmlns=/.test(s))s=s.replace(/<svg/i,'<svg xmlns="http://www.w3.org/2000/svg"');return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
+const shotSrc=sh=>sh.img||(sh.svg&&safeSvg(sh.svg))||frameSVG(sh.size);
+function sbHTML(ed){const list=[...P.scenes].sort((a,b)=>(parseFloat(a.n)||0)-(parseFloat(b.n)||0));if(!list.length)return '<div class="sheet"><p>Scene မရှိသေးပါ။</p></div>';
+return list.map(s=>`<section class="sb-sc"><div class="sb-h"><h3><span class="${sCls(s)}" style="padding:0 8px;border-radius:5px;color:#111">${esc(s.n)}</span> ${esc(s.ie)}. ${esc(s.place)} — ${esc(s.tod)}</h3>${ed?`<span class="tools"><button class="btn" type="button" data-gen="${s.id}" ${sample?'':'disabled'}>AI shot list</button><button class="btn" type="button" data-add="${s.id}">+ Shot</button></span>`:''}</div>
+<div class="shots">${s.shots.length?s.shots.map((sh,i)=>`<div class="shot"><div class="fr"><img alt="" src="${esc(shotSrc(sh))}"><em>${esc(s.n)}${String.fromCharCode(65+(i%26))}</em></div>
+<div class="meta">${[sh.size,sh.angle,sh.move,sh.lens].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+${ed?`<textarea data-shot="${s.id}|${sh.id}" aria-label="Shot description">${esc(sh.desc)}</textarea><div class="sa"><select data-size="${s.id}|${sh.id}" style="width:auto;min-height:34px;padding:2px 6px;font-size:13px">${['WS','MS','MCU','CU','ECU','OTS','POV','INSERT'].map(z=>`<option ${z===sh.size?'selected':''}>${z}</option>`).join('')}</select><button class="btn" type="button" data-draw="${s.id}|${sh.id}">ဆွဲ ✎</button><label class="btn">ပုံ<input type="file" accept="image/*" hidden data-img="${s.id}|${sh.id}"></label><button class="btn" type="button" data-del="${s.id}|${sh.id}">ဖျက်</button></div>`:`<p style="margin:6px 10px 10px;font-size:14px">${esc(sh.desc)}${sh.audio?`<br><i>${esc(sh.audio)}</i>`:''}</p>`}</div>`).join(''):`<p class="note">Shot မရှိသေး — AI shot list နှိပ်ပါ</p>`}</div></section>`).join('')}
+function renderBoard(){$('#sbOut').innerHTML=(P.sample?'<p><span class="sample">နမူနာ data</span> — frame တွေက shot size အလိုက် အလိုအလျောက်ဆွဲထားတာ၊ ကိုယ့်ပုံ ထည့်လို့ရ</p>':'')+sbHTML(true)}
+function renderShotsBtns(){if(location.hash==='#storyboard')renderBoard()}
+const findShot=k=>{const [a,b]=k.split('|');const s=P.scenes.find(x=>x.id===a);return [s,s?.shots.find(x=>x.id===b)]};
+async function genShots(s){const prompt=`You are a film director and storyboard artist. ${LANG}
+Film: ${P.title}. Plan a shot list (3–7 shots) for this scene.
+Scene ${s.n}: ${s.ie}. ${s.place} — ${s.tod}. Synopsis: ${s.synopsis}. Cast: ${s.cast.join(', ')}. Props: ${s.props.join(', ')}.
+${P.mood?.camera?'Visual style: '+P.mood.camera:''}
+Script excerpt (may be empty): ${(P.script||'').slice(0,0)}
+For each shot give a simple storyboard sketch as inline SVG: viewBox="0 0 160 90", only rect/circle/ellipse/line/polyline/polygon/path/g elements, stroke="#222", fills only greys (#f4f4f2 background, #d6d6d0 figures), no text, simple figures framed to match the shot size and angle.
+Return ONLY JSON: {"shots":[{"size":"WS|MS|MCU|CU|ECU|OTS|POV|INSERT","angle":"","move":"","lens":"35mm","desc":"what we see and why","audio":"dialogue or sound cue","svg":"<svg ...>...</svg>"}]}`;
+const r=await ask(prompt,n=>toast(`Scene ${s.n} · ${n} စာလုံး…`,1500));
+s.shots=(r.shots||[]).map(x=>({id:uid(),size:String(x.size||'MS').toUpperCase(),angle:String(x.angle||''),move:String(x.move||''),lens:String(x.lens||''),desc:String(x.desc||''),audio:String(x.audio||''),svg:typeof x.svg==='string'&&x.svg.length<12000?x.svg:''}));save();renderBoard()}
+$('#sbOut').addEventListener('click',async e=>{const g=e.target.closest('[data-gen]'),a=e.target.closest('[data-add]'),d=e.target.closest('[data-del]');
+if(g){g.disabled=true;g.textContent='ဆွဲနေတယ်…';try{await genShots(P.scenes.find(x=>x.id===g.dataset.gen))}catch(er){aiErr(er);renderBoard()}}
+if(a){P.scenes.find(x=>x.id===a.dataset.add).shots.push({id:uid(),size:'MS',angle:'Eye level',move:'Static',lens:'50mm',desc:''});save();renderBoard()}
+const dw=e.target.closest('[data-draw]');if(dw){openDraw(...findShot(dw.dataset.draw));return}
+if(d){const [s,sh]=findShot(d.dataset.del);s.shots=s.shots.filter(x=>x!==sh);save();renderBoard()}});
+$('#sbOut').addEventListener('input',e=>{const k=e.target.dataset.shot;if(k){findShot(k)[1].desc=e.target.value;save()}});
+$('#sbOut').addEventListener('change',async e=>{const k=e.target.dataset.size,im=e.target.dataset.img;
+if(k){const sh=findShot(k)[1];sh.size=e.target.value;sh.svg='';save();renderBoard()}
+if(im&&e.target.files[0]){findShot(im)[1].img=await shrink(e.target.files[0],640);save();renderBoard()}});
+$('#bAllShots').onclick=async()=>{const b=$('#bAllShots');b.disabled=true;try{for(const s of [...P.scenes].sort((a,b)=>(parseFloat(a.n)||0)-(parseFloat(b.n)||0))){b.textContent=`Scene ${s.n} ဆွဲနေတယ်…`;await genShots(s)}toast('Storyboard အကုန် ပြီးပါပြီ')}catch(e){aiErr(e)}finally{b.disabled=!sample;b.textContent='Scene အားလုံး AI shot list'}};
+function openDraw(s,sh){const dlg=$('#drw');const cv=$('#cv');const cx=cv.getContext('2d');const W=cv.width=1280,H=cv.height=720;
+const bg=new Image();let hist=[];let tool={c:'#111',w:5};
+const paintBg=()=>{cx.fillStyle='#f4f4f2';cx.fillRect(0,0,W,H);if(bg.complete&&bg.naturalWidth&&$('#dKeep').checked){const k=Math.max(W/bg.naturalWidth,H/bg.naturalHeight);const w=bg.naturalWidth*k,h=bg.naturalHeight*k;cx.globalAlpha=sh.img?1:.55;cx.drawImage(bg,(W-w)/2,(H-h)/2,w,h);cx.globalAlpha=1}
+if($('#dGrid').checked){cx.strokeStyle='#0002';cx.lineWidth=2;cx.beginPath();for(const x of [W/3,2*W/3]){cx.moveTo(x,0);cx.lineTo(x,H)}for(const y of [H/3,2*H/3]){cx.moveTo(0,y);cx.lineTo(W,y)}cx.stroke()}};
+const snap=()=>{hist.push(cx.getImageData(0,0,W,H));if(hist.length>30)hist.shift()};
+bg.onload=()=>{paintBg();hist=[];snap()};bg.src=shotSrc(sh);
+$('#dTitle').textContent=`Shot ${s.n}${String.fromCharCode(65+s.shots.indexOf(sh))} · ${sh.size}`;
+document.querySelectorAll('#drw [data-c]').forEach(b=>b.onclick=()=>{tool={c:b.dataset.c,w:+b.dataset.w};document.querySelectorAll('#drw [data-c]').forEach(x=>x.classList.toggle('y',x===b))});
+let down=false,lx=0,ly=0;const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);[lx,ly]=pos(e);snap();cx.beginPath();cx.arc(lx,ly,(tool.w*(e.pressure||.5)*1.4)/2,0,7);cx.fillStyle=tool.c==='erase'?'#f4f4f2':tool.c;cx.fill()};
+cv.onpointermove=e=>{if(!down)return;const [x,y]=pos(e);cx.strokeStyle=tool.c==='erase'?'#f4f4f2':tool.c;cx.lineWidth=tool.w*((e.pointerType==='pen'?e.pressure:.5)*1.4+.3);cx.lineCap=cx.lineJoin='round';cx.beginPath();cx.moveTo(lx,ly);cx.lineTo(x,y);cx.stroke();lx=x;ly=y};
+cv.onpointerup=cv.onpointercancel=()=>down=false;
+$('#dUndo').onclick=()=>{if(hist.length>1){hist.pop();cx.putImageData(hist[hist.length-1],0,0)}else if(hist.length)cx.putImageData(hist[0],0,0)};
+$('#dClear').onclick=()=>{snap();paintBg()};$('#dKeep').onchange=$('#dGrid').onchange=()=>{snap();paintBg()};
+$('#dSave').onclick=()=>{sh.img=cv.toDataURL('image/jpeg',.82);save();renderBoard();dlg.close();toast('Frame သိမ်းပြီးပါပြီ')};
+$('#dClose').onclick=()=>dlg.close();dlg.showModal()}
+function shrink(file,max){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.78))};i.onerror=rej;i.src=u})}
+
+/* ---------- moodboard ---------- */
+function mdHTML(ed){const m=P.mood;const imgs=P.moodImgs||[];
+if(!m&&!imgs.length)return '<p>AI moodboard ထုတ်ပါ သို့မဟုတ် reference ဓာတ်ပုံတွေ ထည့်ပါ။</p>';
+const hex=h=>/^#[0-9a-f]{6}$/i.test(h)?h:'#888888';const lum=h=>{const n=parseInt(hex(h).slice(1),16);return((n>>16)*.299+((n>>8)&255)*.587+(n&255)*.114)/255};
+return (m?`${P.sample?'<p><span class="sample">နမူနာ moodboard</span></p>':''}<h2 style="font-size:clamp(24px,3.4vw,36px);margin-bottom:10px">${esc(P.title||'')}</h2><p style="max-width:70ch;font-size:17px">${esc(m.tone)}</p>
+<div class="pal">${(m.palette||[]).map(c=>`<div style="background:${hex(c.hex)};color:${lum(c.hex)>.55?'#111':'#fff'}">${esc(c.name)}<br>${esc(hex(c.hex))}</div>`).join('')}</div>
+<div class="mgrid"><div><h4>Lighting / အလင်း</h4><p>${esc(m.lighting)}</p></div><div><h4>Camera</h4><p>${esc(m.camera)}</p></div>
+${m.wardrobe?`<div><h4>Wardrobe / ဝတ်စုံ</h4><p>${esc(m.wardrobe)}</p></div>`:''}
+<div><h4>Reference films</h4>${(m.refs||[]).map(r=>`<p style="margin:0 0 6px"><b>${esc(r.title)}</b> — ${esc(r.why)}</p>`).join('')}</div>
+<div><h4>Textures</h4><div class="chips">${arr(m.textures).map(x=>`<span>${esc(x)}</span>`).join('')}</div><h4 style="margin-top:12px">Keywords</h4><div class="chips">${arr(m.keywords).map(x=>`<span>${esc(x)}</span>`).join('')}</div></div></div>`:'')
++(imgs.length?`<div class="imgs">${imgs.map((u,i)=>`<figure><img alt="" src="${esc(u)}">${ed?`<button type="button" data-rm="${i}" aria-label="ဖယ်ရှား">✕</button>`:''}</figure>`).join('')}</div>`:'')}
+function renderMood(){$('#mdOut').innerHTML=mdHTML(true)}
+$('#mdOut').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){P.moodImgs.splice(+b.dataset.rm,1);save();renderMood()}});
+$('#fMood').onchange=async e=>{for(const f of e.target.files){try{P.moodImgs.push(await shrink(f,720))}catch(er){}}e.target.value='';save();renderMood()};
+$('#bMood').onclick=async()=>{if(!P.scenes.length&&!P.script){toast('Script အရင်ထည့်ပါ');return}const b=$('#bMood');b.disabled=true;
+try{const r=await ask(`You are a cinematographer and production designer building a moodboard. ${LANG}
+Film: ${P.title}. Scenes:\n${P.scenes.map(s=>`${s.n}. ${s.ie} ${s.place} ${s.tod} — ${s.synopsis}`).join('\n').slice(0,6000)}
+Return ONLY JSON: {"tone":"2-3 sentences on the emotional and visual tone","palette":[{"hex":"#rrggbb","name":"colour name"}],"lighting":"","camera":"lenses, movement, aspect ratio","wardrobe":"","refs":[{"title":"real film title","why":""}],"textures":[],"keywords":[]} — palette of 5–6 colours, 3–5 real reference films.`,n=>{b.textContent=`ဖန်တီးနေတယ် · ${n}`});
+P.mood={tone:String(r.tone||''),palette:(r.palette||[]).slice(0,8).map(c=>({hex:String(c.hex||''),name:String(c.name||'')})),lighting:String(r.lighting||''),camera:String(r.camera||''),wardrobe:String(r.wardrobe||''),refs:(r.refs||[]).slice(0,6).map(x=>({title:String(x.title||''),why:String(x.why||'')})),textures:arr(r.textures),keywords:arr(r.keywords)};save();renderMood()}
+catch(e){aiErr(e)}finally{b.disabled=!sample;b.textContent='AI moodboard ထုတ်မယ်'}};
+
+/* ---------- shared inputs ---------- */
+document.addEventListener('input',e=>{const p=e.target.dataset?.p;if(!p)return;let v=e.target.value;if(e.target.type==='number')v=parseFloat(v)||0;setPath(JSON.parse(p),v);
+if(e.target.closest('#v-schedule .cfg'))renderSchedule()});
+$('#pTitle').oninput=e=>{P.title=e.target.value;save()};
+$('#scriptTx').oninput=e=>{P.script=e.target.value;save()};
+$('#fScript').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#scriptTx').value=await f.text();P.script=$('#scriptTx').value;if(!P.title)P.title=f.name.replace(/\.[^.]+$/,'');$('#pTitle').value=P.title;save();e.target.value=''};
+$('#bdOut').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(b)openEdit(P.scenes.find(s=>s.id===b.dataset.ed))});
+
+/* ---------- export ---------- */
+let dl=null;(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();
+async function give(name,data){if(!dl&&!inArtifact){const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:/\.csv$/.test(name)?'text/csv':/\.json$/.test(name)?'application/json':'text/html'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}
+if(dl){try{await dl.save({filename:name,data});toast('သိမ်းပြီးပါပြီ — '+name);return}catch(e){if(e?.code==='declined')return;if(e?.code==='host_unavailable'){toast('ဒီ app ထဲက file သိမ်းလို့မရ — browser/computer မှာ ဖွင့်ပါ');return}}}
+try{await navigator.clipboard.writeText(typeof data==='string'?data:'');toast('Download မရလို့ clipboard ထဲ copy လုပ်ပေးထားတယ်')}catch(e){toast('Download မရပါ')}}
+const fname=s=>(P.title||'SceneSheet').replace(/[^\p{L}\p{N} _-]/gu,'').trim()+' - '+s;
+function printDoc(title,body){const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
+return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet"><style>${css}
+:root{color-scheme:light;--bg:#fff;--ink:#111;--sheet:#fff;--line:#ccc;--mut:#555}body{background:#fff;padding:24px}.btn,.ctl{display:none!important}.sheet{box-shadow:none}
+.scn,.day,.shot,.sb-sc{break-inside:avoid}@media print{body{padding:0}.day{break-after:page}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><h1 style="font-size:26px;margin-bottom:4px">${esc(P.title||'')}</h1><p style="margin:0 0 16px;color:#555">${esc(title)} · SceneSheet</p>${body}<script>onload=()=>setTimeout(()=>print(),600)<\/script></body></html>`}
+const csv=rows=>'﻿'+rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=b.dataset.x;const sc=[...P.scenes].sort((a,b)=>(parseFloat(a.n)||0)-(parseFloat(b.n)||0));
+const out=(n,d)=>{if(!inArtifact&&!/\.(csv|json)$/.test(n)){const w=window.open('','_blank');if(w){w.document.open();w.document.write(d);w.document.close();return}}give(n,d)};
+if(x==='breakdown')out(fname('Breakdown.html'),printDoc('Breakdown sheet',bdHTML(sc,false)));
+if(x==='schedule')out(fname('AD Schedule.html'),printDoc('AD sheet / Stripboard',schHTML(false)));
+if(x==='callsheet'){const d=+$('#csDay').value||1;out(fname(`Call Sheet Day ${d}.html`),printDoc('Call sheet · Day '+d,`<div class="sheet cs-sheet">${csHTML(d,false)}</div>`))}
+if(x==='storyboard')out(fname('Storyboard.html'),printDoc('Storyboard',sbHTML(false)));
+if(x==='moodboard')out(fname('Moodboard.html'),printDoc('Moodboard',`<div class="sheet">${mdHTML(false)}</div>`));
+if(x==='breakdown-csv')give(fname('Breakdown.csv'),csv([['Scene','INT/EXT','Location','Time','Pages','Day','Synopsis',...CATS.map(c=>c[1]),'Notes'],...sc.map(s=>[s.n,s.ie,s.place,s.tod,fmtE(s.eighths),s.day,s.synopsis,...CATS.map(([k])=>s[k].join('; ')),s.notes])]));
+if(x==='schedule-csv')give(fname('Schedule.csv'),csv([['Day','Date','Scene','INT/EXT','Location','Time','Pages','Cast'],...sorted().map(s=>[s.day,addDays(P.cfg.start||today(),(s.day||1)-1),s.n,s.ie,s.place,s.tod,fmtE(s.eighths),s.cast.join('; ')])]))});
+$('#bSave').onclick=()=>give(fname('Project.json'),JSON.stringify(P));
+$('#fOpen').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const n=JSON.parse(await f.text());if(!Array.isArray(n.scenes))throw 0;P=Object.assign(blank(),n);P.cfg=Object.assign(blank().cfg,n.cfg);P.prod=Object.assign(blank().prod,n.prod);save();renderAll();toast('Project ဖွင့်ပြီးပါပြီ')}catch(er){toast('ဒီဖိုင်က SceneSheet project မဟုတ်ပါ')}e.target.value=''};
+$('#bNew').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='သေချာလား? ထပ်နှိပ်';setTimeout(()=>{delete b.dataset.sure;b.textContent='Project အသစ်'},3000);return}
+delete b.dataset.sure;b.textContent='Project အသစ်';P=blank();save();renderAll();location.hash='script'};
+
+$('#bMenu').onclick=e=>{e.stopPropagation();const m=$('#menuP');m.classList.toggle('on');$('#bMenu').setAttribute('aria-expanded',m.classList.contains('on'))};
+document.addEventListener('click',e=>{if(!e.target.closest('.menu')||e.target.closest('.menu-p .btn:not(#bNew)'))$('#menuP').classList.remove('on')});
+$('#bPass').onclick=()=>openPass();if(inArtifact)$('#bPass').hidden=true;
+/* ---------- routing ---------- */
+const VIEWS={script:renderScript,breakdown:renderBreakdown,schedule:renderSchedule,callsheet:renderCall,storyboard:renderBoard,moodboard:renderMood};
+function route(){const h=(location.hash||'#script').slice(1);if(document.documentElement.scrollTop>$('#top').offsetHeight)scrollTo(0,$('#top').offsetHeight);const k=VIEWS[h]?h:'script';
+document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+k));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));VIEWS[k]()}
+function renderAll(){route()}
+addEventListener('hashchange',route);route();
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=t.tHead?.rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body></html>
