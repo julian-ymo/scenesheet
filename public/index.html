@@ -31,6 +31,7 @@ pre,.scroll{overflow-x:auto}
 .hd h1 span{color:var(--y)}
 .hd p{margin:2px 0 0;color:#c9c9c5;font-size:14px}
 @media(max-width:600px){.hd p{display:none}}
+@media(max-width:420px){.hd h1{font-size:23px}.hd .btn{padding:6px 10px;font-size:14px}}
 .menu{position:relative;flex:none}
 .menu>.btn{background:#26282d;color:#fff;border-color:#3a3d44}
 .menu-p{position:absolute;right:0;top:calc(100% + 6px);background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:230px;box-shadow:0 18px 40px -12px #0008;z-index:40;display:none}
@@ -44,7 +45,7 @@ nav a:focus-visible{outline:3px solid var(--y)}
 </style>
 <header class="top" id="top"><div class="clap"></div>
 <div class="hd"><div><h1>Scene<span>Sheet</span></h1><p>Script ထည့်ရုံနဲ့ Breakdown, AD schedule, Call sheet, Storyboard, Moodboard အကုန်</p></div>
-<div class="menu"><button class="btn" id="bMenu" aria-haspopup="true" aria-expanded="false">Project ▾</button><div class="menu-p" id="menuP"><button class="btn" id="bNew">Project အသစ်</button><button class="btn" id="bSave">Project သိမ်း (.json)</button><label class="btn">Project ဖွင့် (.json)<input type="file" id="fOpen" accept=".json" hidden></label><button class="btn" id="bPass">AI passcode</button></div></div></div>
+<div class="tools" style="flex:none;align-items:center"><button class="btn" id="bLang" style="background:#26282d;color:#fff;border-color:#3a3d44" aria-label="Language">EN / မြန်မာ</button><div class="menu"><button class="btn" id="bMenu" aria-haspopup="true" aria-expanded="false">Project ▾</button><div class="menu-p" id="menuP"><button class="btn" id="bNew">Project အသစ်</button><button class="btn" id="bSave">Project သိမ်း (.json)</button><label class="btn">Project ဖွင့် (.json)<input type="file" id="fOpen" accept=".json" hidden></label><button class="btn" id="bSample">နမူနာ project ဖွင့်</button><button class="btn" id="bPass">AI passcode</button></div></div></div></div>
 </header>
 <nav id="nav"><a href="#script">1 · Script</a><a href="#breakdown">2 · Breakdown</a><a href="#schedule">3 · AD / Schedule</a><a href="#callsheet">4 · Call Sheet</a><a href="#storyboard">5 · Storyboard</a><a href="#moodboard">6 · Moodboard</a></nav>
 
@@ -84,6 +85,7 @@ label.f>*{margin-top:4px;color:var(--ink)}
 <div class="sheet">
 <label class="f">Project နာမည်<input type="text" id="pTitle"></label>
 <div class="stats" id="stats"></div>
+<label class="f" style="margin-bottom:10px">AI output ဘာသာ<select data-p='["cfg","outLang"]' id="cOut"><option value="same">Script အတိုင်း</option><option value="en">English</option><option value="my">မြန်မာ</option></select></label>
 <button class="btn y" id="bAnalyze" style="width:100%">AI နဲ့ ခွဲခြမ်းစိတ်ဖြာမယ် ▸</button>
 <div id="aiBox" hidden><div class="prog"><i id="progI"></i></div><div class="note" id="progT"></div><button class="btn" id="bCancel" style="margin-top:8px">ရပ်မယ်</button></div>
 <button class="btn" id="bQuick" style="width:100%;margin-top:8px">AI မပါဘဲ Scene heading နဲ့ ခွဲမယ်</button>
@@ -227,6 +229,46 @@ dialog::backdrop{background:#0008}
 {
 const CATS=[['cast','ဇာတ်ဆောင် · Cast','#e5484d'],['extras','Extras / နောက်ခံလူ','#30a46c'],['props','Props / ပစ္စည်း','#8e4ec6'],['wardrobe','Wardrobe / ဝတ်စုံ','#0090ff'],['makeup','Makeup & Hair','#e93d82'],['vehicles','Vehicles / ယာဉ်','#f76b15'],['sfx','Special FX','#d6409f'],['vfx','VFX','#12a594'],['sound','Sound / အသံ','#978365'],['animals','Animals / တိရစ္ဆာန်','#ad7f58'],['equipment','Special equipment','#5b5bd6']];
 const LS='scenesheet.v1';
+/* ---------- language ---------- */
+const UI=(()=>{try{return localStorage.getItem('scenesheet.lang')||'my'}catch(e){return 'my'}})();
+document.documentElement.lang=UI==='en'?'en':'my';
+const EN={
+'Script ထည့်ရုံနဲ့ Breakdown, AD schedule, Call sheet, Storyboard, Moodboard အကုန်':'Script in → breakdown, AD schedule, call sheet, storyboard and moodboard out',
+'Project အသစ်':'New project','Project သိမ်း (.json)':'Save project (.json)','Project ဖွင့် (.json)':'Open project (.json)','နမူနာ project ဖွင့်':'Load sample project',
+'.txt / .fountain ဖိုင်ထည့်':'Upload .txt / .fountain','ဇာတ်ညွှန်း (မြန်မာ / English) — paste လုပ်ပါ':'Screenplay (Myanmar / English) — paste here',
+'Project နာမည်':'Project name','AI နဲ့ ခွဲခြမ်းစိတ်ဖြာမယ် ▸':'Break down with AI ▸','AI မပါဘဲ Scene heading နဲ့ ခွဲမယ်':'Split by scene headings (no AI)','ရပ်မယ်':'Stop',
+'AI က scene, ဇာတ်ဆောင်, props, ဝတ်စုံ, location အကုန် ရှာထုတ်ပြီး schedule ပါ အလိုအလျောက် ချပေးမယ်။ Script ရှည်ရင် အပိုင်းလိုက် ခွဲလုပ်ပါတယ်။':'AI finds every scene, character, prop, costume and location, then builds the schedule. Long scripts are read in parts.',
+'AI ကို ဒီ view မှာ မသုံးနိုင်ပါ။ AI မပါဘဲ ခွဲတဲ့ ခလုတ်နဲ့ manual ပြင်တာတွေ သုံးလို့ရပါတယ်။':'AI is not available in this view. You can still split by headings and edit by hand.',
+'AI output ဘာသာ':'AI output language','Script အတိုင်း':'Same as script','မြန်မာ':'Myanmar',
+'INT · နေ့':'INT · Day','EXT · နေ့':'EXT · Day','INT · ည':'INT · Night','EXT · ည':'EXT · Night',
+'Scenes':'Scenes','စာမျက်နှာ (pages)':'Pages','ဇာတ်ကောင်':'Characters','ရိုက်ကူးရက်':'Shoot days',
+'နမူနာ project':'Sample project','— ကိုယ့် script ကို paste လုပ်ပြီး AI နဲ့ ခွဲကြည့်ပါ':'— paste your own script and break it down with AI',
+'နမူနာ data':'Sample data','နမူနာ moodboard':'Sample moodboard','— frame တွေက shot size အလိုက် အလိုအလျောက်ဆွဲထားတာ၊ ကိုယ့်ပုံ ထည့်လို့ရ':'— frames are drawn from the shot size; add your own picture or sketch',
+'ရှာရန် — ဇာတ်ဆောင်, props, location…':'Search — cast, props, location…','ပြင်':'Edit',
+'ဇာတ်ဆောင် · Cast':'Cast','Extras / နောက်ခံလူ':'Extras','Props / ပစ္စည်း':'Props','Wardrobe / ဝတ်စုံ':'Wardrobe','Vehicles / ယာဉ်':'Vehicles','Sound / အသံ':'Sound','Animals / တိရစ္ဆာန်':'Animals',
+'Scene မရှိသေးပါ။ Script tab မှာ ခွဲပါ သို့မဟုတ် "+ Scene" နှိပ်ပါ။':'No scenes yet. Break down a script in the Script tab or press "+ Scene".','Scene မရှိသေးပါ။':'No scenes yet.',
+'Pages (1/8 ဖြင့်)':'Length (in 1/8 pages)','အချိန်':'Time','အကျဉ်း':'Synopsis','(ကော်မာ ခြား)':'(comma separated)','ဖျက်မယ်':'Delete','မလုပ်တော့ဘူး':'Cancel','သိမ်းမယ်':'Save',
+'သေချာလား? ထပ်နှိပ်ပါ':'Sure? Press again','သေချာလား? ထပ်နှိပ်':'Sure? Press again',
+'Schedule အလိုအလျောက်ချ':'Auto-schedule','ရိုက်ကူးမည့် ပထမနေ့':'First shoot day','တစ်နေ့ စာမျက်နှာ':'Pages per day','၁ မျက်နှာ ရိုက်ချိန် (မိနစ်)':'Minutes per page',
+'ရိုက်မည့်နေ့':'Shoot day','အပေါ်':'Up','အောက်':'Down','လိုအပ်ချက်':'Needs','ခန့်မှန်းချိန်':'Est. time',
+'Schedule မရှိသေးပါ။':'No schedule yet.','ဒီနေ့ scene မရှိပါ။':'No scenes on this day.',
+'လိပ်စာ':'Address','အနီးဆုံး ဆေးရုံ':'Nearest hospital','နာမည်':'Name','ဖုန်း':'Phone','ရာသီဥတု':'Weather','သရုပ်ဆောင်':'Actor',
+'Scene အားလုံး AI shot list':'AI shot lists for all scenes','Shot မရှိသေး — AI shot list နှိပ်ပါ':'No shots yet — press AI shot list','ဆွဲ ✎':'Sketch ✎','ပုံ':'Image','ဖျက်':'Delete','ဆွဲနေတယ်…':'Drawing…',
+'ပိတ်':'Close','Frame သိမ်း':'Save frame','ခဲတံ':'Pencil','ရှင်း':'Clear','မူလ frame ပေါ်မှာဆွဲ':'Draw over the original frame',
+'AI moodboard ထုတ်မယ်':'Make AI moodboard','+ ဓာတ်ပုံထည့်':'+ Add photos','AI moodboard ထုတ်ပါ သို့မဟုတ် reference ဓာတ်ပုံတွေ ထည့်ပါ။':'Make an AI moodboard or add reference photos.','Lighting / အလင်း':'Lighting','ဖယ်ရှား':'Remove',
+'Site owner သတ်မှတ်ထားတဲ့ passcode ကို ထည့်ပါ။ ဒီ browser ထဲမှာပဲ မှတ်ထားမယ်။':'Enter the passcode set by the site owner. It is remembered in this browser only.',
+'Browser storage ပြည့်နေပါပြီ — "Project သိမ်း" နဲ့ .json download လုပ်ထားပါ':'Browser storage is full — use "Save project" to keep a .json copy',
+'Passcode သိမ်းပြီးပါပြီ':'Passcode saved','Passcode မှားနေ/မထည့်ရသေး':'Passcode missing or wrong','ရပ်လိုက်ပါပြီ':'Stopped','AI ခဏ နားပါ — နောက်မှ ပြန်ကြိုးစားပါ':'AI is busy — try again shortly','AI ခွင့်ပြုချက် မရပါ':'AI permission not granted',
+'Script အရင်ထည့်ပါ':'Add a script first','INT. / EXT. / အတွင်း / အပြင် နဲ့စတဲ့ scene heading မတွေ့ပါ':'No scene headings found (INT. / EXT. / အတွင်း / အပြင်)',
+'Location အလိုက် စုပြီး schedule ချပြီးပါပြီ':'Scheduled, grouped by location','Storyboard အကုန် ပြီးပါပြီ':'Storyboard done','Frame သိမ်းပြီးပါပြီ':'Frame saved',
+'ဒီ app ထဲက file သိမ်းလို့မရ — browser/computer မှာ ဖွင့်ပါ':'This app cannot save files — open it in a browser or on a computer','Download မရလို့ clipboard ထဲ copy လုပ်ပေးထားတယ်':'Download failed, copied to clipboard instead','Download မရပါ':'Download failed',
+'Project ဖွင့်ပြီးပါပြီ':'Project opened','ဒီဖိုင်က SceneSheet project မဟုတ်ပါ':'This file is not a SceneSheet project','JSON မရပါ':'No JSON in AI reply','နမူနာ project ဖွင့်ပြီးပါပြီ':'Sample project loaded'};
+const PAT=[[/^Scene (\S+) ခု ခွဲပြီးပါပြီ$/,'$1 scenes broken down'],[/^Scene (\S+) ခု — props စတာတွေ ကိုယ်တိုင်ဖြည့်ပါ$/,'$1 scenes — fill in props etc. yourself'],[/^Scene (\S+) · (\d+) စာလုံး…$/,'Scene $1 · $2 chars…'],[/^Scene (\S+) ဆွဲနေတယ်…$/,'Drawing scene $1…'],[/^ဖန်တီးနေတယ် · (\d+)$/,'Creating · $1'],[/^အပိုင်း (\S+) · (\d+) စာလုံး ရပြီ$/,'Part $1 · $2 chars received'],[/^အပိုင်း (\S+) ဖတ်နေတယ်…$/,'Reading part $1…'],[/^Scene (\S+) ပြင်ရန်$/,'Edit scene $1'],[/^AI အမှား — ([\s\S]*)$/,'AI error — $1'],[/^သိမ်းပြီးပါပြီ — (.*)$/,'Saved — $1']];
+function tr(s){if(UI!=='en'||typeof s!=='string')return s;const t=s.trim();if(!/[က-႟]/.test(t))return s;let o=EN[t];if(o==null)for(const [re,r] of PAT)if(re.test(t)){o=t.replace(re,r);break}return o==null?s:s.replace(t,o)}
+function trTree(root){if(UI!=='en')return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;const L=[];while(n=w.nextNode())if(!n.parentElement.closest('textarea,script,style,[data-user]'))L.push(n);for(const n of L){const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}
+(root.querySelectorAll?root:document).querySelectorAll('[placeholder],[aria-label]').forEach(e=>{for(const a of ['placeholder','aria-label']){const v=e.getAttribute(a);if(v){const t=tr(v);if(t!==v)e.setAttribute(a,t)}}})}
+if(UI==='en'){trTree(document.body);new MutationObserver(ms=>{for(const m of ms)for(const nd of m.addedNodes){if(nd.nodeType===1)trTree(nd);else if(nd.nodeType===3&&!nd.parentElement?.closest('textarea,script,style')){const v=tr(nd.nodeValue);if(v!==nd.nodeValue)nd.nodeValue=v}}}).observe(document.body,{childList:true,subtree:true})}
+
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=v=>Array.isArray(v)?v.map(x=>String(x).trim()).filter(Boolean):(v?String(v).split(/[,،၊]/).map(x=>x.trim()).filter(Boolean):[]);
@@ -234,12 +276,12 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const fmtE=e=>{e=Math.max(0,Math.round(e||0));const p=Math.floor(e/8),r=e%8;return (p?p+(r?' ':''):'')+(r?r+'/8':'')||'0'};
-const toast=(m,ms=3200)=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',ms)};
+const toast=(m,ms=3200)=>{const t=$('#toast');t.textContent=tr(String(m));t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',ms)};
 const isNight=s=>/NIGHT|DUSK|ည|ညနေ/i.test(s.tod||'');
 const isExt=s=>/EXT|အပြင်/i.test(s.ie||'')&&!/INT|အတွင်း/i.test(s.ie||'');
 const sCls=s=>'s-'+(isExt(s)?'e':'i')+(isNight(s)?'n':'d');
 
-function blank(){return{title:'',script:'',chars:[],scenes:[],cfg:{start:addDays(today(),7),perDay:5,minPage:60},prod:{company:'',director:'',producer:'',ad:'',dp:'',phone:'',crewCall:'06:30',shootCall:'07:30',address:'',hospital:'',weather:'',sun:'',notes:''},calls:{},adNotes:{},mood:null,moodImgs:[],sample:false}}
+function blank(){return{title:'',script:'',chars:[],scenes:[],cfg:{start:addDays(today(),7),perDay:5,minPage:60,outLang:'same'},prod:{company:'',director:'',producer:'',ad:'',dp:'',phone:'',crewCall:'06:30',shootCall:'07:30',address:'',hospital:'',weather:'',sun:'',notes:''},calls:{},adNotes:{},mood:null,moodImgs:[],sample:false}}
 function sampleProj(){
 const p=blank();p.sample=true;p.title='မိုးနှောင်း (Late Rain)';
 p.script=`1. INT. လက်ဖက်ရည်ဆိုင် — နေ့
@@ -315,7 +357,8 @@ const r=await sample(prompt,{modelTier:tier,signal:abort.signal,cache:false,onTe
 return parseJSON(r.text)}
 const aiErr=e=>{if(e?.name==='AbortError'||e?.code==='aborted'){toast('ရပ်လိုက်ပါပြီ');return}
 toast(e?.code==='rate_limited'?'AI ခဏ နားပါ — နောက်မှ ပြန်ကြိုးစားပါ':e?.code==='not_granted'?'AI ခွင့်ပြုချက် မရပါ':'AI အမှား — '+(e?.message||e))};
-const LANG='Write every value in the SAME language as the script (Myanmar stays in Myanmar script, English stays English). Keep character names exactly as written in the script.';
+const LANGS={same:'Write every value in the SAME language as the script (Myanmar stays in Myanmar script, English stays English).',en:'Write every value in English, even if the script is in Myanmar (translate descriptions; keep character and place names as written, adding an English transliteration in brackets).',my:'Write every value in Myanmar (Burmese script), even if the script is in English; keep technical film terms such as INT/EXT, WS, CU, lens mm in English.'};
+const langRule=()=>(LANGS[P.cfg.outLang]||LANGS.same)+' Keep character names exactly as written in the script so they match across scenes.';
 function chunks(t,max=12000){const out=[];let cur='';for(const para of t.split(/\n(?=\s*\n)/)){if(cur.length+para.length>max&&cur){out.push(cur);cur=''}cur+=para+'\n'}if(cur.trim())out.push(cur);return out}
 
 $('#bAnalyze').onclick=async()=>{
@@ -324,7 +367,7 @@ const parts=chunks(txt);const box=$('#aiBox');box.hidden=false;$('#bAnalyze').di
 const scenes=[],chars=[];let title='';
 try{for(let i=0;i<parts.length;i++){
 const start=scenes.length+1;
-const prompt=`You are an experienced 1st Assistant Director doing a professional script breakdown. ${LANG}
+const prompt=`You are an experienced 1st Assistant Director doing a professional script breakdown. ${langRule()}
 Script part ${i+1} of ${parts.length}. Number scenes starting at ${start} unless the script gives its own scene numbers (then keep them).
 Myanmar scripts may write INT/EXT as အတွင်း/အပြင် and time as နေ့/ည/မနက်/ညနေ — normalise ie to INT, EXT or INT/EXT and tod to DAY, NIGHT, DAWN or DUSK.
 Estimate eighths = length of the scene in 1/8ths of a standard screenplay page (1 page ≈ 1 minute, ≈ 55 lines). Integer ≥ 1.
@@ -364,7 +407,7 @@ const g=[...P.scenes].sort((a,b)=>(a.place||'').localeCompare(b.place||'')||(ord
 let d=1,used=0;g.forEach((s,i)=>{const e=s.eighths||8;if(used&&used+e>per){d++;used=0}s.day=d;s.ord=i;used+=e})}
 
 /* ---------- render: script ---------- */
-function renderScript(){$('#scriptTx').value=P.script||'';$('#pTitle').value=P.title||'';
+function renderScript(){$('#scriptTx').value=P.script||'';$('#cOut').value=P.cfg.outLang||'same';$('#pTitle').value=P.title||'';
 $('#sampleNote').innerHTML=P.sample?'<span class="sample">နမူနာ project</span> — ကိုယ့် script ကို paste လုပ်ပြီး AI နဲ့ ခွဲကြည့်ပါ':'';
 const e=P.scenes.reduce((a,s)=>a+(s.eighths||0),0);const locs=new Set(P.scenes.map(s=>s.place));
 $('#stats').innerHTML=[[P.scenes.length,'Scenes'],[fmtE(e),'စာမျက်နှာ (pages)'],[P.chars.length,'ဇာတ်ကောင်'],[locs.size,'Locations'],[nDays(),'ရိုက်ကူးရက်'],[P.scenes.reduce((a,s)=>a+s.shots.length,0),'Shots']].map(([v,l])=>`<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}
@@ -451,7 +494,7 @@ ${ed?`<textarea data-shot="${s.id}|${sh.id}" aria-label="Shot description">${esc
 function renderBoard(){$('#sbOut').innerHTML=(P.sample?'<p><span class="sample">နမူနာ data</span> — frame တွေက shot size အလိုက် အလိုအလျောက်ဆွဲထားတာ၊ ကိုယ့်ပုံ ထည့်လို့ရ</p>':'')+sbHTML(true)}
 function renderShotsBtns(){if(location.hash==='#storyboard')renderBoard()}
 const findShot=k=>{const [a,b]=k.split('|');const s=P.scenes.find(x=>x.id===a);return [s,s?.shots.find(x=>x.id===b)]};
-async function genShots(s){const prompt=`You are a film director and storyboard artist. ${LANG}
+async function genShots(s){const prompt=`You are a film director and storyboard artist. ${langRule()}
 Film: ${P.title}. Plan a shot list (3–7 shots) for this scene.
 Scene ${s.n}: ${s.ie}. ${s.place} — ${s.tod}. Synopsis: ${s.synopsis}. Cast: ${s.cast.join(', ')}. Props: ${s.props.join(', ')}.
 ${P.mood?.camera?'Visual style: '+P.mood.camera:''}
@@ -503,7 +546,7 @@ function renderMood(){$('#mdOut').innerHTML=mdHTML(true)}
 $('#mdOut').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){P.moodImgs.splice(+b.dataset.rm,1);save();renderMood()}});
 $('#fMood').onchange=async e=>{for(const f of e.target.files){try{P.moodImgs.push(await shrink(f,720))}catch(er){}}e.target.value='';save();renderMood()};
 $('#bMood').onclick=async()=>{if(!P.scenes.length&&!P.script){toast('Script အရင်ထည့်ပါ');return}const b=$('#bMood');b.disabled=true;
-try{const r=await ask(`You are a cinematographer and production designer building a moodboard. ${LANG}
+try{const r=await ask(`You are a cinematographer and production designer building a moodboard. ${langRule()}
 Film: ${P.title}. Scenes:\n${P.scenes.map(s=>`${s.n}. ${s.ie} ${s.place} ${s.tod} — ${s.synopsis}`).join('\n').slice(0,6000)}
 Return ONLY JSON: {"tone":"2-3 sentences on the emotional and visual tone","palette":[{"hex":"#rrggbb","name":"colour name"}],"lighting":"","camera":"lenses, movement, aspect ratio","wardrobe":"","refs":[{"title":"real film title","why":""}],"textures":[],"keywords":[]} — palette of 5–6 colours, 3–5 real reference films.`,n=>{b.textContent=`ဖန်တီးနေတယ် · ${n}`});
 P.mood={tone:String(r.tone||''),palette:(r.palette||[]).slice(0,8).map(c=>({hex:String(c.hex||''),name:String(c.name||'')})),lighting:String(r.lighting||''),camera:String(r.camera||''),wardrobe:String(r.wardrobe||''),refs:(r.refs||[]).slice(0,6).map(x=>({title:String(x.title||''),why:String(x.why||'')})),textures:arr(r.textures),keywords:arr(r.keywords)};save();renderMood()}
@@ -523,7 +566,7 @@ async function give(name,data){if(!dl&&!inArtifact){const u=URL.createObjectURL(
 if(dl){try{await dl.save({filename:name,data});toast('သိမ်းပြီးပါပြီ — '+name);return}catch(e){if(e?.code==='declined')return;if(e?.code==='host_unavailable'){toast('ဒီ app ထဲက file သိမ်းလို့မရ — browser/computer မှာ ဖွင့်ပါ');return}}}
 try{await navigator.clipboard.writeText(typeof data==='string'?data:'');toast('Download မရလို့ clipboard ထဲ copy လုပ်ပေးထားတယ်')}catch(e){toast('Download မရပါ')}}
 const fname=s=>(P.title||'SceneSheet').replace(/[^\p{L}\p{N} _-]/gu,'').trim()+' - '+s;
-function printDoc(title,body){const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
+function printDoc(title,body){if(UI==='en'){const t=document.createElement('template');t.innerHTML=body;trTree(t.content);body=t.innerHTML}const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
 return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet"><style>${css}
 :root{color-scheme:light;--bg:#fff;--ink:#111;--sheet:#fff;--line:#ccc;--mut:#555}body{background:#fff;padding:24px}.btn,.ctl{display:none!important}.sheet{box-shadow:none}
 .scn,.day,.shot,.sb-sc{break-inside:avoid}@media print{body{padding:0}.day{break-after:page}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><h1 style="font-size:26px;margin-bottom:4px">${esc(P.title||'')}</h1><p style="margin:0 0 16px;color:#555">${esc(title)} · SceneSheet</p>${body}<script>onload=()=>setTimeout(()=>print(),600)<\/script></body></html>`}
@@ -544,7 +587,10 @@ delete b.dataset.sure;b.textContent='Project အသစ်';P=blank();save();rend
 
 $('#bMenu').onclick=e=>{e.stopPropagation();const m=$('#menuP');m.classList.toggle('on');$('#bMenu').setAttribute('aria-expanded',m.classList.contains('on'))};
 document.addEventListener('click',e=>{if(!e.target.closest('.menu')||e.target.closest('.menu-p .btn:not(#bNew)'))$('#menuP').classList.remove('on')});
-$('#bPass').onclick=()=>openPass();if(inArtifact)$('#bPass').hidden=true;
+$('#bPass').onclick=()=>openPass();
+$('#bLang').textContent=UI==='en'?'မြန်မာ':'EN';$('#bLang').title=UI==='en'?'မြန်မာလို ပြောင်း':'Switch to English';
+$('#bLang').onclick=()=>{try{localStorage.setItem('scenesheet.lang',UI==='en'?'my':'en')}catch(e){}save();setTimeout(()=>location.reload(),450)};
+$('#bSample').onclick=()=>{P=sampleProj();save();renderAll();toast('နမူနာ project ဖွင့်ပြီးပါပြီ');location.hash='script'};if(inArtifact)$('#bPass').hidden=true;
 /* ---------- routing ---------- */
 const VIEWS={script:renderScript,breakdown:renderBreakdown,schedule:renderSchedule,callsheet:renderCall,storyboard:renderBoard,moodboard:renderMood};
 function route(){const h=(location.hash||'#script').slice(1);if(document.documentElement.scrollTop>$('#top').offsetHeight)scrollTo(0,$('#top').offsetHeight);const k=VIEWS[h]?h:'script';
